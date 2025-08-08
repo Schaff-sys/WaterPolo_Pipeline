@@ -93,6 +93,7 @@ def scrape_competition(competition_id: int, logger) -> dict:
 def main_scraper(logger):
     competition_ids = os.getenv("competition_ids")  
     competition_ids = [int(id.strip()) for id in competition_ids.split(',')] if competition_ids else []
+    logger.info(f"Competition IDs to scrape: {competition_ids}")
     for competition_id in competition_ids:
         try:
             return scrape_competition(competition_id, logger)
