@@ -94,12 +94,15 @@ def main_scraper(logger):
     competition_ids = os.getenv("competition_ids")  
     competition_ids = [int(id.strip()) for id in competition_ids.split(',')] if competition_ids else []
     logger.info(f"Competition IDs to scrape: {competition_ids}")
+
+    all_competitions_data = []
     for competition_id in competition_ids:
         try:
-            return scrape_competition(competition_id, logger)
+            data = scrape_competition(competition_id, logger)
+            all_competitions_data.append(data)
         except Exception as e:
             logger.error(f"Error scraping competition {competition_id}: {e}")
-    return None
+    return all_competitions_data
 
 if __name__ == "__main__":
     main_scraper()

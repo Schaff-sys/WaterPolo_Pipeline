@@ -47,76 +47,85 @@ def filter(df, columns, logger):
 
 #Run main function - convert JSON to filtered dataframes
 def main_clean(result, logger):
-            events_df = result.get('events')
-            dates_df = result.get('dates')
-            competition_id = result.get('competition_id')
-            #Columns to filter event data 
-            events_columns = [
-    # Basic event info
-    'period', 'minute', 'seconds', 'matchId', 'type',
-
-    # Swimoff
-    'swimoff.homeTeamSwimmer.playerId',
-    'swimoff.homeTeamSwimmer.teamId',
-    'swimoff.awayTeamSwimmer.teamId',
-    'swimoff.awayTeamSwimmer.playerId',
-    'swimoff.winnerSwimmer.teamId',
-    'swimoff.winnerSwimmer.playerId',
-
-    # Shot
-    'shot.teamId',
-    'shot.type',
-    'shot.takenBy.playerId',
-    'shot.takenBy.teamId',
-    'shot.assistedBy.playerId',
-    'shot.isGoal',
-    'shot.isFastBreak',
-    'shot.isDirectFromFoul',
-    'shot.locationX',
-    'shot.locationY',
-    'shot.targetX',
-    'shot.targetY',
-    'shot.savedBy.playerId',
-    'shot.savedBy.teamId',
-    'shot.blockedBy.playerId',
-    'shot.blockedBy.teamId',
-    'shot.blockedBy.positionId',
-
-    # Turnover
-    'turnover.teamId',
-    'turnover.type',
-    'turnover.lostPossesionPlayer.playerId',
-    'turnover.lostPossesionPlayer.teamId',
-    'turnover.wonPossesionPlayer.playerId',
-    'turnover.wonPossesionPlayer.teamId',
-
-    # Exclusion
-    'exclusion.teamId',
-    'exclusion.type',
-    'exclusion.excludedPlayer.playerId',
-    'exclusion.excludedPlayer.teamId',
-    'exclusion.fouledPlayer.playerId',
-    'exclusion.fouledPlayer.teamId',
-    'exclusion.isPenaltyExclusion',
-    'exclusion.isDoubleExclusion',
-    'exclusion.locationX',
-    'exclusion.locationY',
-
-    # Timeout and challenge
-    'timeout.teamId',
-]
-
+            cleaned_results = []
             
-            #Columns to filter dates data
-            dates_columns = [
-        'id','player.name', 'player.id', 'player.surname', 'player.height', 'player.weight', 'player.primaryPosition', 'team.id', 'team.name', 'match.id', 'match.homeTeamId', 'match.awayTeamId'
-            ]
+            for value in result:
+                events_df = value.get('events')
+                dates_df = value.get('dates')
+                competition_id = value.get('competition_id')
+            #Columns to filter event data
+                events_columns = [
+                    # Basic event info
+                    'period', 'minute', 'seconds', 'matchId', 'type',
 
-            filtered_events = filter(flatten_events(events_df, logger), events_columns, logger)
-            filtered_dates = filter(flatten_dates(dates_df, logger), dates_columns, logger)
+                    # Competition info
+                    'match.competitionId', 'match.competitionDisplayName',
 
+                    # Swimoff
+                    'swimoff.homeTeamSwimmer.playerId',
+                    'swimoff.homeTeamSwimmer.teamId',
+                    'swimoff.awayTeamSwimmer.teamId',
+                    'swimoff.awayTeamSwimmer.playerId',
+                    'swimoff.winnerSwimmer.teamId',
+                    'swimoff.winnerSwimmer.playerId',
 
-            return {'events': filtered_events, 'dates': filtered_dates, 'competition_id': competition_id} 
+                    # Shot
+                    'shot.teamId',
+                    'shot.type',
+                    'shot.takenBy.playerId',
+                    'shot.takenBy.teamId',
+                    'shot.assistedBy.playerId',
+                    'shot.isGoal',
+                    'shot.isFastBreak',
+                    'shot.isDirectFromFoul',
+                    'shot.locationX',
+                    'shot.locationY',
+                    'shot.targetX',
+                    'shot.targetY',
+                    'shot.savedBy.playerId',
+                    'shot.savedBy.teamId',
+                    'shot.blockedBy.playerId',
+                    'shot.blockedBy.teamId',
+                    'shot.blockedBy.positionId',
 
+                    # Turnover
+                    'turnover.teamId',
+                    'turnover.type',
+                    'turnover.lostPossesionPlayer.playerId',
+                    'turnover.lostPossesionPlayer.teamId',
+                    'turnover.wonPossesionPlayer.playerId',
+                    'turnover.wonPossesionPlayer.teamId',
+
+                    # Exclusion
+                    'exclusion.teamId',
+                    'exclusion.type',
+                    'exclusion.excludedPlayer.playerId',
+                    'exclusion.excludedPlayer.teamId',
+                    'exclusion.fouledPlayer.playerId',
+                    'exclusion.fouledPlayer.teamId',
+                    'exclusion.isPenaltyExclusion',
+                    'exclusion.isDoubleExclusion',
+                    'exclusion.locationX',
+                    'exclusion.locationY',
+
+                    # Timeout and challenge
+                    'timeout.teamId',
+                ]
+
+                #Columns to filter dates data
+                dates_columns = [
+                    'id','player.name', 'player.id', 'player.surname', 'player.height', 'player.weight', 'player.primaryPosition', 'team.id', 'team.name', 'match.id', 'match.homeTeamId', 'match.awayTeamId'
+                ]
+
+                filtered_events = filter(flatten_events(events_df, logger), events_columns, logger)
+                filtered_dates = filter(flatten_dates(dates_df, logger), dates_columns, logger)
+
+                cleaned_results.append({
+                            'events': filtered_events,
+                            'dates': filtered_dates,
+                            'competition_id': competition_id
+                })
+
+            return cleaned_results
 if __name__ == "__main__":
     main_clean()

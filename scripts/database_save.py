@@ -24,25 +24,25 @@ def main_save(results, logger):
     try:
         engine = create_engine(f"postgresql+psycopg2://{db_user}:{db_password}@{db_host}:{db_port}/{db_name}")
         logger.info("Conexión a la base de datos establecida correctamente.")
+            
+        cleaned_results = []
+            
+        for value in results:
+            filtered_events = value.get('events')
+            filtered_dates = value.get('dates')
+            competition_id = value.get('competition_id')
 
+            # Convert lists to DataFrames if needed
+            if isinstance(filtered_events, list):
+                filtered_events = pd.DataFrame(filtered_events)
+            if isinstance(filtered_dates, list):
+                filtered_dates = pd.DataFrame(filtered_dates)
+            
+            filtered_events.to_sql(f'events{competition_id}', con=engine, if_exists='replace', index=False)
+            filtered_dates.to_sql(f'dates{competition_id}', con=engine, if_exists='replace', index=False)
 
-        filtered_events = results.get('events')
-
-        filtered_dates = results.get('dates')
-
-        competition_id = results.get('competition_id')
-
-        # Convert lists to DataFrames if needed
-        if isinstance(filtered_events, list):
-            filtered_events = pd.DataFrame(filtered_events)
-        if isinstance(filtered_dates, list):
-            filtered_dates = pd.DataFrame(filtered_dates)
-        
-        filtered_events.to_sql(f'events{competition_id}', con=engine, if_exists='replace', index=False)
-        filtered_dates.to_sql(f'dates{competition_id}', con=engine, if_exists='replace', index=False)
-
-        logger.info(f"Datos de eventos guardados en la tabla events_{competition_id}.")
-        logger.info(f"Datos de fechas guardados en la tabla events_{competition_id}.")
+            logger.info(f"Datos de eventos guardados en la tabla events_{competition_id}.")
+            logger.info(f"Datos de fechas guardados en la tabla events_{competition_id}.")
 
         logger.info("Proceso completado exitosamente.")
 
