@@ -58,8 +58,16 @@ def main_clean(result, logger):
                     # Basic event info
                     'period', 'minute', 'seconds', 'matchId', 'type',
 
-                    # Competition info
+                    # Match metadata (present on every event's match object)
                     'match.competitionId', 'match.competitionDisplayName',
+                    'match.homeTeamId', 'match.awayTeamId',
+                    'match.homeTeamDisplayName', 'match.awayTeamDisplayName',
+                    'match.startDate', 'match.endDate',
+                    'match.round', 'match.number',
+                    'match.competitionStage',
+                    'match.venue', 'match.country', 'match.city',
+                    'match.homeTeamGoalsTotal', 'match.awayTeamGoalsTotal',
+                    'match.status',
 
                     # Swimoff
                     'swimoff.homeTeamSwimmer.playerId',
@@ -74,7 +82,10 @@ def main_clean(result, logger):
                     'shot.type',
                     'shot.takenBy.playerId',
                     'shot.takenBy.teamId',
+                    'shot.takenBy.capNumber',
+                    'shot.takenBy.number',
                     'shot.assistedBy.playerId',
+                    'shot.assistedBy.capNumber',
                     'shot.isGoal',
                     'shot.isFastBreak',
                     'shot.isDirectFromFoul',
@@ -84,8 +95,10 @@ def main_clean(result, logger):
                     'shot.targetY',
                     'shot.savedBy.playerId',
                     'shot.savedBy.teamId',
+                    'shot.savedBy.capNumber',
                     'shot.blockedBy.playerId',
                     'shot.blockedBy.teamId',
+                    'shot.blockedBy.capNumber',
                     'shot.blockedBy.positionId',
 
                     # Turnover
@@ -93,28 +106,56 @@ def main_clean(result, logger):
                     'turnover.type',
                     'turnover.lostPossesionPlayer.playerId',
                     'turnover.lostPossesionPlayer.teamId',
+                    'turnover.lostPossesionPlayer.capNumber',
                     'turnover.wonPossesionPlayer.playerId',
                     'turnover.wonPossesionPlayer.teamId',
+                    'turnover.wonPossesionPlayer.capNumber',
 
                     # Exclusion
                     'exclusion.teamId',
                     'exclusion.type',
                     'exclusion.excludedPlayer.playerId',
                     'exclusion.excludedPlayer.teamId',
+                    'exclusion.excludedPlayer.capNumber',
                     'exclusion.fouledPlayer.playerId',
                     'exclusion.fouledPlayer.teamId',
+                    'exclusion.fouledPlayer.capNumber',
                     'exclusion.isPenaltyExclusion',
                     'exclusion.isDoubleExclusion',
                     'exclusion.locationX',
                     'exclusion.locationY',
 
-                    # Timeout and challenge
+                    # Timeout
                     'timeout.teamId',
+
+                    # Card
+                    'card.teamId',
+                    'card.type',
+
+                    # Challenge
+                    'challenge.teamId',
+                    'challenge.isSuccessful',
                 ]
 
                 #Columns to filter dates data
                 dates_columns = [
-                    'id','player.name', 'player.id', 'player.surname', 'player.height', 'player.weight', 'player.primaryPosition', 'team.id', 'team.name', 'match.id', 'match.homeTeamId', 'match.awayTeamId'
+                    'id', 'capNumber',
+                    'player.name', 'player.id', 'player.surname',
+                    'player.height', 'player.weight',
+                    'player.primaryPosition', 'player.primaryPositionId',
+                    'player.dominantHand',
+                    'player.countryOfBirth',
+                    'positionId', 'position',
+                    'team.id', 'team.name',
+                    'match.id', 'match.homeTeamId', 'match.awayTeamId',
+                    'match.homeTeamDisplayName', 'match.awayTeamDisplayName',
+                    'match.startDate', 'match.endDate',
+                    'match.round', 'match.number',
+                    'match.competitionStage',
+                    'match.venue', 'match.country', 'match.city',
+                    'match.competitionId', 'match.competitionDisplayName',
+                    'match.homeTeamGoalsTotal', 'match.awayTeamGoalsTotal',
+                    'match.status',
                 ]
 
                 filtered_events = filter(flatten_events(events_df, logger), events_columns, logger)
