@@ -69,6 +69,16 @@ def _convert_match(df):
         "referee2_name":          _m("referee2_name"),
         "referee2_surname":       _m("referee2_surname"),
         "referee2_country":       _m("referee2_country"),
+        "home_coach_name":        _m("home_coach_name"),
+        "home_coach_surname":     _m("home_coach_surname"),
+        "away_coach_name":        _m("away_coach_name"),
+        "away_coach_surname":     _m("away_coach_surname"),
+        # Stated by the feed rather than assumed. Note every match carries the
+        # same values, so these look like arena defaults; use them, but do not
+        # read per-competition variation into them that is not there.
+        "shot_clock_max_seconds":     _m("shot_clock_max_seconds"),
+        "exclusion_duration_seconds": _m("exclusion_duration_seconds"),
+        "match_segment_length":       _m("match_segment_length"),
     }
 
     def tl(tid):
@@ -99,6 +109,7 @@ def _convert_match(df):
         "x_shot": None, "y_shot": None, "x_location": None, "y_location": None, "passes": None,
         "player_attack_height": None, "player_attack_weight": None, "player_attack_position": None,
         "player_defence_height": None, "player_defence_weight": None, "player_defence_position": None,
+        "player_attack_birth_year": None, "player_defence_birth_year": None,
     }
 
     def _player_attrs(r):
@@ -109,6 +120,11 @@ def _convert_match(df):
             "player_defence_height":  r.get("defence_player_height"),
             "player_defence_weight":  r.get("defence_player_weight"),
             "player_defence_position": r.get("defence_player_position"),
+            # Birth year rather than a stored age: an age would go stale, and the
+            # dashboard wants age at the match date anyway. See
+            # scripts/fetch_birth_years.py for why the year and not the date.
+            "player_attack_birth_year":  r.get("attack_player_birth_year"),
+            "player_defence_birth_year": r.get("defence_player_birth_year"),
         }
 
     for _, r in df.iterrows():
@@ -402,29 +418,38 @@ def build_merged_table(competition_id):
             m."match_awayTeamDisplayName"     AS away_team_display_name,
             m."match_startDate"               AS match_date,
             m."match_endDate"                 AS match_end_date,
-            m."match_round"                   AS match_round,
-            m."match_number"                  AS match_number,
+            -- match_round, match_number, match_venue, match_country, match_city and
+            -- match_status are deliberately NOT selected from unique_matches: every one
+            -- of them already arrives through e.*, and selecting both makes SELECT INTO
+            -- fail with a duplicate column.
             m."match_competitionStage"        AS match_stage,
-            m."match_venue"                   AS match_venue,
-            m."match_country"                 AS match_country,
-            m."match_city"                    AS match_city,
             m."match_competitionId"           AS match_competition_id,
             m."match_competitionDisplayName"  AS match_competition_name,
             m."match_homeTeamGoalsTotal"      AS home_goals_total,
             m."match_awayTeamGoalsTotal"      AS away_goals_total,
-            m."match_status"                  AS match_status,
             m."referee1_name"                 AS referee1_name,
             m."referee1_surname"              AS referee1_surname,
             m."referee1_country"              AS referee1_country,
             m."referee2_name"                 AS referee2_name,
             m."referee2_surname"              AS referee2_surname,
             m."referee2_country"              AS referee2_country,
+            hc.coach_name                     AS home_coach_name,
+            hc.coach_surname                  AS home_coach_surname,
+            ac.coach_name                     AS away_coach_name,
+            ac.coach_surname                  AS away_coach_surname,
+            mo.referee1_name                  AS official_referee1_name,
+            mo.referee2_name                  AS official_referee2_name,
+            mo.shot_clock_max_seconds         AS shot_clock_max_seconds,
+            mo.exclusion_duration_seconds     AS exclusion_duration_seconds,
+            mo.match_segment_length           AS match_segment_length,
             COALESCE(shot_taken.player_height,   fouled.player_height,   turnover_lost.player_height,   swimoff_winner.player_height)   AS attack_player_height,
             COALESCE(shot_taken.player_weight,   fouled.player_weight,   turnover_lost.player_weight,   swimoff_winner.player_weight)   AS attack_player_weight,
             COALESCE(shot_taken."player_primaryPosition", fouled."player_primaryPosition", turnover_lost."player_primaryPosition", swimoff_winner."player_primaryPosition") AS attack_player_position,
             COALESCE(shot_save.player_height,    excluded.player_height,  turnover_won.player_height)    AS defence_player_height,
             COALESCE(shot_save.player_weight,    excluded.player_weight,  turnover_won.player_weight)    AS defence_player_weight,
             COALESCE(shot_save."player_primaryPosition", excluded."player_primaryPosition", turnover_won."player_primaryPosition") AS defence_player_position,
+            COALESCE(by_atk_shot.birth_year, by_atk_foul.birth_year, by_atk_turn.birth_year, by_atk_swim.birth_year) AS attack_player_birth_year,
+            COALESCE(by_def_save.birth_year, by_def_excl.birth_year, by_def_turn.birth_year) AS defence_player_birth_year,
             (
               CASE e.period
                 WHEN 'First_Period'  THEN 1 * 8 * 3 * 60
@@ -450,6 +475,16 @@ def build_merged_table(competition_id):
         LEFT JOIN unique_matches m              ON e."matchId" = m.match_id
         LEFT JOIN unique_teams home_tn          ON m."match_homeTeamId" = home_tn.team_id
         LEFT JOIN unique_teams away_tn          ON m."match_awayTeamId" = away_tn.team_id
+        LEFT JOIN match_officials mo            ON mo.match_id::text = e."matchId"::text
+        LEFT JOIN competition_coaches hc        ON hc.competition_id = {competition_id} AND hc.team_id = m."match_homeTeamId"
+        LEFT JOIN competition_coaches ac        ON ac.competition_id = {competition_id} AND ac.team_id = m."match_awayTeamId"
+        LEFT JOIN player_birth_years by_atk_shot ON by_atk_shot.player_id = e."shot_takenBy_playerId"
+        LEFT JOIN player_birth_years by_atk_foul ON by_atk_foul.player_id = e."exclusion_fouledPlayer_playerId"
+        LEFT JOIN player_birth_years by_atk_turn ON by_atk_turn.player_id = e."turnover_lostPossesionPlayer_playerId"
+        LEFT JOIN player_birth_years by_atk_swim ON by_atk_swim.player_id = e."swimoff_winnerSwimmer_playerId"
+        LEFT JOIN player_birth_years by_def_save ON by_def_save.player_id = e."shot_savedBy_playerId"
+        LEFT JOIN player_birth_years by_def_excl ON by_def_excl.player_id = e."exclusion_excludedPlayer_playerId"
+        LEFT JOIN player_birth_years by_def_turn ON by_def_turn.player_id = e."turnover_wonPossesionPlayer_playerId"
         ORDER BY
             e."matchId" ASC,
             CASE e.period
