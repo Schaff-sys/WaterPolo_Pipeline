@@ -16,48 +16,21 @@ from clean_jsons import main_clean
 from database_save import main_save
 from thefosh_scraper import main_fosh_scraper, main_fosh_save, main_fosh_convert
 
+# Vocabularies and the stateless helpers live in pipeline/core, shared with the
+# other conversion paths and with scripts/validate_load.py so there is one
+# definition of each. They are re-exported here under their old names because
+# scripts/backfill_match_metadata.py imports them from this module.
+from core.schema import PERIOD_MAP, SHOT_TYPE_MAP
+from core.convert import (
+    OUTPUT_BASE, CL_DIR, WORLD_CHAMPS_DIR, OLYMPICS_DIR, EURO_DIR,
+    WORLD_CUP_DIR, OTHER_DIR, ALL_DIRS,
+    _route_folder, _team_label, _is_true, _shot_event, _shot_result, _make_time,
+)
+
 multiprocessing.set_start_method("spawn", force=True)
 
 env_path = Path(__file__).resolve().parent.parent / "scripts" / ".env"
 load_dotenv(dotenv_path=env_path, override=True)
-
-OUTPUT_BASE         = Path(__file__).resolve().parent.parent / "output"
-CL_DIR              = OUTPUT_BASE / "champions_league"
-WORLD_CHAMPS_DIR    = OUTPUT_BASE / "world_championships"
-OLYMPICS_DIR        = OUTPUT_BASE / "olympics"
-EURO_DIR            = OUTPUT_BASE / "european_championships"
-WORLD_CUP_DIR       = OUTPUT_BASE / "world_cup"
-OTHER_DIR           = OUTPUT_BASE / "other"
-
-ALL_DIRS = [CL_DIR, WORLD_CHAMPS_DIR, OLYMPICS_DIR, EURO_DIR, WORLD_CUP_DIR, OTHER_DIR]
-
-
-def _route_folder(comp_name: str) -> Path:
-    c = str(comp_name).lower()
-    if "champions league" in c:
-        return CL_DIR
-    if "olympic" in c or "tokio" in c or "tokyo" in c:
-        return OLYMPICS_DIR
-    if "european" in c or "len european" in c:
-        return EURO_DIR
-    if "world cup" in c:
-        return WORLD_CUP_DIR
-    if "world" in c or "fina" in c or "singapore" in c or "fukuoka" in c or "doha" in c or "budapest" in c:
-        return WORLD_CHAMPS_DIR
-    return OTHER_DIR
-
-PERIOD_MAP = {
-    "First_Period":  "1st",
-    "Second_Period": "2nd",
-    "Third_Period":  "3rd",
-    "Fourth_Period": "4th",
-}
-
-SHOT_TYPE_MAP = {
-    "Regular_Attack": "6v6",
-    "Power_Play":     "6v5",
-    "Penalty":        "Penalty",
-}
 
 
 def _get_engine():
@@ -65,50 +38,6 @@ def _get_engine():
         f"postgresql+psycopg2://{os.getenv('db_user')}:{os.getenv('db_password')}"
         f"@{os.getenv('db_host')}:{os.getenv('db_port')}/{os.getenv('db_name')}"
     )
-
-
-def _team_label(team_id, home_id, home_name, away_id, away_name):
-    try:
-        if pd.isna(team_id):
-            return None
-    except TypeError:
-        pass
-    if team_id == home_id:
-        return home_name
-    if team_id == away_id:
-        return away_name
-    return None
-
-
-def _is_true(val):
-    """Handle Python bool, numpy bool, int 1, string 'True'/'true' robustly."""
-    return val in (True, 1, "True", "true", "1")
-
-def _shot_event(row):
-    if _is_true(row.get("shot_isFastBreak")):
-        return "Counter"
-    if _is_true(row.get("shot_isDirectFromFoul")):
-        return "Direct_Foul"
-    return SHOT_TYPE_MAP.get(row.get("shot_type"), "6v6")
-
-
-def _shot_result(row):
-    if row.get("shot_isGoal") is True:
-        return "Goal"
-    blocked = row.get("shot_blockedBy_playerId")
-    if blocked is not None and not (isinstance(blocked, float) and pd.isna(blocked)) and str(blocked).strip() not in ("", "nan"):
-        return "Blocked"
-    saved = row.get("shot_savedBy_playerId")
-    if saved is not None and not (isinstance(saved, float) and pd.isna(saved)) and str(saved).strip() not in ("", "nan"):
-        return "Save"
-    return "Miss"
-
-
-def _make_time(minute, seconds):
-    try:
-        return datetime.time(int(minute), int(seconds))
-    except Exception:
-        return None
 
 
 def _convert_match(df):

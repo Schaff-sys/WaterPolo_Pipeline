@@ -51,6 +51,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 env_path = REPO_ROOT / "scripts" / ".env"
 load_dotenv(dotenv_path=env_path, override=True)
 
+sys.path.insert(0, str(REPO_ROOT / "pipeline"))
+from core.schema import KNOWN_EVENTS, KNOWN_RESULTS, KNOWN_TURNOVER_TYPES  # noqa: E402
+
 
 def _get_engine():
     # Local build database only. Never Neon — see module docstring.
@@ -66,31 +69,20 @@ def _get_engine():
     )
 
 
-# ── Controlled vocabularies (verified against current data, see DATA_PLAN.md) ─
-
-KNOWN_EVENTS = {
-    "6v6", "6v5", "Counter", "Penalty", "Direct_Foul",
-    "Swim_Off", "Timeout", "Card", "Challenge",
-}
-
+# ── Controlled vocabularies ────────────────────────────────────────────────────
+# KNOWN_EVENTS / KNOWN_RESULTS / KNOWN_TURNOVER_TYPES now live in
+# pipeline/core/schema.py (DATA_PLAN.md Task 5, step 1) — imported above so
+# there is one definition instead of one per script. The warn-only subsets
+# below are specific to this validation gate and stay here.
+#
 # "Successful" is produced by Challenge rows alongside "Unsuccessful" but was
-# missing from the vocabulary given in DATA_PLAN.md Task 3 — added here after
-# verifying it against the live data (107 rows). Everything else matches the
-# plan exactly. See the report back to the user for this discrepancy.
-KNOWN_RESULTS = {
-    "Goal", "Save", "Miss", "Blocked", "Block", "Turnover", "Exclusion",
-    "Win", "Timeout", "Unsuccessful", "Post", "Successful",
-}
+# missing from the vocabulary given in DATA_PLAN.md Task 3 — added to
+# KNOWN_RESULTS after verifying it against the live data (107 rows).
 
 # Result values that are two sources describing the same thing (scraped feed
 # says "Blocked", tracker says "Block") — flagged as a warning, not an error,
 # until Task 5 unifies the converters' vocabularies.
 WARN_RESULT_PAIRS = {"Block", "Blocked"}
-
-KNOWN_TURNOVER_TYPES = {
-    "Lost_Ball", "Offensive_Foul", "Clock_Expired", "Ball_Under",   # scraped feed
-    "STL", "OFF", "BP", "SCV", "CP", "OOB", "2M",                    # tracker
-}
 
 # Tracker abbreviations — a second, still-uncollapsed vocabulary (Task 5).
 # Known-but-not-scraped-feed values are a warning, not an error.
