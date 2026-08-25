@@ -564,7 +564,11 @@ def convert(competition_id):
         away = match_df["away_team_name"].iloc[0]
         safe_name = f"{match_id}_{home}_vs_{away}".replace(" ", "_").replace("/", "-")[:80]
 
-        comp_name = match_df["match_competitionDisplayName"].iloc[0] if "match_competitionDisplayName" in match_df.columns else ""
+        comp_name = next(
+            (match_df[c].iloc[0] for c in ("match_competition_name", "match_competitionDisplayName")
+             if c in match_df.columns),
+            "",
+        )
         out_dir = _route_folder(comp_name)
         dirs_used.add(out_dir)
 
