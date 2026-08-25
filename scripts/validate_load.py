@@ -269,15 +269,16 @@ def load_from_csv(folder):
     folder = Path(folder)
     if not folder.is_dir():
         raise FileNotFoundError(f"--csv folder not found: {folder}")
-    # Prefer the pre-combined file if present, else concatenate every per-match CSV.
-    combined = list(folder.glob("_all_matches_*.csv"))
-    if combined:
-        df = pd.read_csv(combined[0], low_memory=False)
-    else:
-        files = sorted(f for f in folder.glob("*.csv") if not f.name.startswith("_"))
-        if not files:
-            raise FileNotFoundError(f"No CSV files found in {folder}")
-        df = pd.concat([pd.read_csv(f, low_memory=False) for f in files], ignore_index=True)
+    # Always read the per-match files. The pipeline no longer writes a combined
+    # _all_matches CSV, because a folder is a routing bucket rather than a
+    # competition: it pools several seasons and, outside champions_league, both
+    # genders. Validating a folder still means validating everything routed
+    # there, which is what we want, but nothing downstream should be handed a
+    # single file that silently spans populations.
+    files = sorted(f for f in folder.glob("*.csv") if not f.name.startswith("_"))
+    if not files:
+        raise FileNotFoundError(f"No per-match CSV files found in {folder}")
+    df = pd.concat([pd.read_csv(f, low_memory=False) for f in files], ignore_index=True)
     return _normalise_columns(df)
 
 

@@ -541,14 +541,19 @@ def convert(competition_id):
         out.to_csv(path, index=False)
         logger.info(f"  {safe_name}: {len(out)} rows → {out_dir.name}")
 
+    # No combined per-folder CSV is written any more. A folder is a routing
+    # bucket, not a competition: champions_league holds three seasons, and
+    # european_championships, world_championships, olympics and world_cup each
+    # hold both the men's and the women's tournaments. Concatenating a folder
+    # therefore pooled seasons and genders into one file with nothing left to
+    # separate them, and any rate computed across it mixed populations that do
+    # not belong together. Load a competition through the library, which lists
+    # all 25 separately, or read the per-match files directly.
     for folder in dirs_used:
-        csvs = [f for f in sorted(folder.glob("*.csv")) if not f.name.startswith("_")]
-        if not csvs:
-            continue
-        combined = pd.concat([pd.read_csv(f) for f in csvs], ignore_index=True)
-        out_path = folder / f"_all_matches_{folder.name}.csv"
-        combined.to_csv(out_path, index=False)
-        logger.info(f"Merged {len(csvs)} CSVs → {out_path.name} ({len(combined)} rows)")
+        stale = folder / f"_all_matches_{folder.name}.csv"
+        if stale.exists():
+            stale.unlink()
+            logger.info(f"Removed stale combined CSV {stale.name}")
 
 
 @task(retries=1, retry_delay_seconds=300)
